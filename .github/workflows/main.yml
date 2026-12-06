@@ -56,10 +56,13 @@ jobs:
             grep -iE "error:|command failed|traceback" /tmp/buildozer.log | tail -n 25 || true
             exit 1
           }
+          echo "=== GENERATED APK FILES ==="
+          find . -name "*.apk" -print
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: rolex-apk
-          path: bin/*.apk
+          path: "**/*.apk"
+          if-no-files-found: error
           
