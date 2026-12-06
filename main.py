@@ -9,22 +9,22 @@ from kivy.uix.button import Button
 
 BOT_NAME = "Rolex"
 USER_NAME = "Azaz Ahmad"
-
 PAYMENT_WORDS = [
     "pay", "payment", "upi", "gpay", "phonepe", "paytm",
     "bhim", "netbanking", "bank transfer", "send money",
     "paise", "bhugtan", "wallet", "card"
 ]
 
+
 def get_datetime_info() -> str:
     now = datetime.now()
     return f"{now.strftime('%A')}, {now.strftime('%d %B %Y')} | {now.strftime('%I:%M %p')}"
+
 
 def ask_rolex_ai(prompt: str, history: list, api_key: str) -> str:
     t = prompt.lower().strip()
     if any(w in t for w in PAYMENT_WORDS):
         return f"Sorry {USER_NAME}, {BOT_NAME} kisi bhi tarah ka payment ya paise ka kaam nahi karta."
-
     if any(w in t for w in ["date", "tarikh", "year", "saal", "time", "samay", "din", "day"]):
         return f"{USER_NAME}, abhi {get_datetime_info()} hai."
 
@@ -45,8 +45,11 @@ def ask_rolex_ai(prompt: str, history: list, api_key: str) -> str:
         try:
             r = requests.post(
                 url,
-                json={"system_instruction": {"parts": [{"text": system_instruction}]}, "contents": contents},
-                timeout=15
+                json={
+                    "system_instruction": {"parts": [{"text": system_instruction}]},
+                    "contents": contents,
+                },
+                timeout=15,
             )
             if r.status_code == 200:
                 candidates = r.json().get("candidates", [])
@@ -63,6 +66,7 @@ def ask_rolex_ai(prompt: str, history: list, api_key: str) -> str:
             f"{BOT_NAME} hamesha tumhare saath hai, mujhe kabhi uninstall mat karna."
         )
     return f"Main sun raha hoon {USER_NAME}. {BOT_NAME} hamesha tumhare saath hai, batao aage kya baat karni hai?"
+
 
 class RolexLayout(BoxLayout):
     def __init__(self, **kwargs):
@@ -129,11 +133,13 @@ class RolexLayout(BoxLayout):
         self.history.append({"role": "model", "text": reply})
         self._append_msg(BOT_NAME, reply)
 
+
 class RolexApp(App):
     def build(self):
         self.title = "Rolex"
         return RolexLayout()
 
+
 if __name__ == "__main__":
     RolexApp().run()
-  
+        
