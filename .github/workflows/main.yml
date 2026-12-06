@@ -44,25 +44,23 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-rolex-py311-sdk33
+          key: buildozer-rolex-py311-sdk33-v3
 
       - name: Build APK with Buildozer
+        shell: bash -eo pipefail {0}
         env:
           JAVA_HOME: /usr/lib/jvm/temurin-17-jdk-amd64
           ACLOCAL_PATH: /usr/share/aclocal
         run: |
-          buildozer android debug | tee /tmp/buildozer.log || {
-            echo "=== LAST ERROR LINES ==="
-            grep -iE "error:|command failed|traceback" /tmp/buildozer.log | tail -n 25 || true
+          buildozer android debug 2>&1 | tee /tmp/buildozer.log || {
+            echo "=== ASLI ERROR YAHAN HAI ==="
+            grep -iE "error:|command failed|traceback" /tmp/buildozer.log | tail -n 20 || true
             exit 1
           }
-          echo "=== GENERATED APK FILES ==="
-          find . -name "*.apk" -print
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: rolex-apk
-          path: "**/*.apk"
-          if-no-files-found: error
+          path: bin/*.apk
           
