@@ -22,9 +22,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y git zip unzip autoconf automake libtool libltdl-dev pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev lld clang openjdk-17-jdk
 
-      - name: Install compatible pip and Buildozer
+      - name: Install compatible pip, setuptools, Cython and Buildozer
         run: |
-          python -m pip install --upgrade pip==24.2 setuptools==69.5.1 wheel
+          python -m pip install --upgrade pip==24.2 setuptools==65.5.1 wheel==0.42.0
           pip install --prefer-binary cython==0.29.36 buildozer virtualenv
 
       - name: Setup Android SDK
