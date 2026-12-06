@@ -45,10 +45,11 @@ jobs:
           ACLOCAL_PATH: /usr/share/aclocal
           PIP_VERSION: "24.2"
         run: |
+          unset ANDROID_NDK_ROOT
           rm -rf .buildozer
           buildozer android debug > /tmp/buildozer.log 2>&1 || {
-            echo "=== ASLI ERROR YAHAN HAI ==="
-            tail -n 50 /tmp/buildozer.log
+            echo "=== ASLI COMPILER / BUILDOZER ERROR ==="
+            grep -v "^#     " /tmp/buildozer.log | grep -iE "error:|undefined reference|no such file|failed with exit code|traceback" | tail -n 25 || true
             exit 1
           }
 
