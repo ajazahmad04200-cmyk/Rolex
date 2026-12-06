@@ -22,11 +22,18 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           pip install --prefer-binary cython buildozer virtualenv
 
+      - name: Setup Android SDK Command-Line Tools
+        run: |
+          SDK_DIR="$HOME/.buildozer/android/platform/android-sdk"
+          mkdir -p "$SDK_DIR/cmdline-tools" "$SDK_DIR/licenses"
+          curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
+          unzip -q /tmp/cmdtools.zip -d "$SDK_DIR/cmdline-tools"
+          mv "$SDK_DIR/cmdline-tools/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses || true
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+
       - name: Build APK with Buildozer
         run: |
-          mkdir -p ~/.buildozer/android/platform/android-sdk/licenses
-          yes | buildozer android debug || true
-          yes | ~/.buildozer/android/platform/android-sdk/cmdline-tools/latest/bin/sdkmanager --licenses --sdk_root=~/.buildozer/android/platform/android-sdk || true
           buildozer android debug
 
       - name: Upload APK artifact
