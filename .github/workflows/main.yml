@@ -51,7 +51,11 @@ jobs:
           JAVA_HOME: /usr/lib/jvm/temurin-17-jdk-amd64
           ACLOCAL_PATH: /usr/share/aclocal
         run: |
-          buildozer android debug
+          buildozer android debug | tee /tmp/buildozer.log || {
+            echo "=== LAST ERROR LINES ==="
+            grep -iE "error:|command failed|traceback" /tmp/buildozer.log | tail -n 25 || true
+            exit 1
+          }
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
