@@ -1,5 +1,4 @@
-
-name: Build Rolex APK
+name: Build Rolex Android APK
 
 on:
   workflow_dispatch:
@@ -7,21 +6,9 @@ on:
     branches:
       - main
 
-permissions:
-  contents: read
-
 jobs:
   build:
-    name: Build Rolex Android APK
-    runs-on: ubuntu-22.04
-    timeout-minutes: 90
-
-    env:
-      JAVA_HOME: /usr/lib/jvm/temurin-17-jdk-amd64
-      ANDROID_HOME: /home/runner/.buildozer/android/platform/android-sdk
-      ANDROID_SDK_ROOT: /home/runner/.buildozer/android/platform/android-sdk
-      PIP_DISABLE_PIP_VERSION_CHECK: "1"
-
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -37,144 +24,111 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install Linux Dependencies
+      - name: Install System Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            git zip unzip curl \
-            autoconf automake libtool \
-            libltdl-dev pkg-config \
-            zlib1g-dev libncurses-dev \
-            cmake libffi-dev libssl-dev \
-            libsqlite3-dev \
-            build-essential \
-            lld clang
+          sudo apt-get install -y git zip unzip autoconf automake libtool libltdl-dev pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev lld clang
 
-      - name: Verify Environment
+      - name: Install Buildozer, Cython and cgi Shim
         run: |
-          python --version
-          java -version
+          python -m pip install --upgrade pip==24.2 setuptools==65.5.1 wheel==0.42.0
+          pip install --prefer-binary cython==0.29.36 buildozer virtualenv legacy-cgi
 
-      - name: Install Buildozer and Cython
-        run: |
-          python -m pip install --upgrade pip==24.2
+          PY_STDLIB=$(python -c "import sysconfig; print(sysconfig.get_paths()['stdlib'])")
+          PY_PURELIB=$(python -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
+          echo "STDLIB=$PY_STDLIB"
+          echo "PURELIB=$PY_PURELIB"
 
-          python -m pip install \
-            setuptools==65.5.1 \
-            wheel==0.42.0
-
-          python -m pip install cython==0.29.36
-          python -m pip install buildozer virtualenv
-
-          buildozer --version
-          cython --version
-
-      - name: Fix CGI for Python 3.14
-        shell: bash
-        run: |
-          mkdir -p "$RUNNER_TEMP/cgi_compat"
-
-          cat > "$RUNNER_TEMP/cgi_compat/cgi.py" <<'PY'
+          cat << 'EOF' > "$PY_STDLIB/cgi.py"
           import html
+          from urllib.parse import parse_qs
 
-          def escape(s, quote=False):
-              return html.escape(s, quote=quote)
-          PY
+          def escape(s, quote=None):
+              return html.escape(s, quote=bool(quote))
 
-          echo "PYTHONPATH=$RUNNER_TEMP/cgi_compat${PYTHONPATH:+:$PYTHONPATH}" >> "$GITHUB_ENV"
+          def parse_header(line):
+              parts = [p.strip() for p in line.split(";")]
+              key = parts[0].lower()
+              pdict = {}
+              for p in parts[1:]:
+                  if "=" in p:
+                      k, v = p.split("=", 1)
+                      pdict[k.strip().lower()] = v.strip().strip('"')
+              return key, pdict
 
-          echo "CGI compatibility module prepared"
+          def parse(fp=None, environ=None, keep_blank_values=0, strict_parsing=0):
+              return {}
 
-      - name: Install Android SDK
-        shell: bash
+          def parse_multipart(fp, pdict, encoding="utf-8", errors="replace", separator=b""):
+              return {}
+
+          class FieldStorage:
+              def __init__(self, fp=None, headers=None, outerboundary=b"", environ=None, keep_blank_values=0, strict_parsing=0, limit=None, encoding="utf-8", errors="replace", max_num_fields=None, separator=b""):
+                  self.list = []
+                  self.value = None
+              def getvalue(self, key, default=None):
+                  return default
+              def getfirst(self, key, default=None):
+                  return default
+              def getlist(self, key):
+                  return []
+              def keys(self):
+                  return []
+              def __contains__(self, key):
+                  return False
+              def __getitem__(self, key):
+                  raise KeyError(key)
+              def __len__(self):
+                  return 0
+              def __iter__(self):
+                  return iter([])
+          EOF
+
+          python -c "import cgi; print('cgi loaded from:', cgi.__file__)"
+
+      - name: Setup Android SDK
         run: |
-          set -e
-
           SDK_DIR="$HOME/.buildozer/android/platform/android-sdk"
-
-          mkdir -p "$SDK_DIR/cmdline-tools"
-          mkdir -p "$SDK_DIR/tools/bin"
-
-          curl -fSL \
-            https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip \
-            -o /tmp/cmdtools.zip
-
-          unzip -q /tmp/cmdtools.zip \
-            -d "$SDK_DIR/cmdline-tools"
-
-          mv "$SDK_DIR/cmdline-tools/cmdline-tools" \
-            "$SDK_DIR/cmdline-tools/latest"
-
-          SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
-
-          chmod +x "$SDKMANAGER"
-
-          ln -sf "$SDKMANAGER" "$SDK_DIR/tools/bin/sdkmanager"
-
-          yes | "$SDKMANAGER" \
-            --sdk_root="$SDK_DIR" --licenses || true
-
-          "$SDKMANAGER" \
-            --sdk_root="$SDK_DIR" \
-            "platform-tools" \
-            "platforms;android-33" \
-            "build-tools;36.1.0"
-
-          test -x "$SDK_DIR/build-tools/36.1.0/aidl"
-
-          echo "Android SDK ready"
-
-      - name: Check Project Files
-        run: |
-          test -f buildozer.spec
-          echo "Buildozer spec found"
+          mkdir -p "$SDK_DIR/cmdline-tools" "$SDK_DIR/tools/bin" "$SDK_DIR/licenses"
+          curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
+          unzip -q /tmp/cmdtools.zip -d "$SDK_DIR/cmdline-tools"
+          mv "$SDK_DIR/cmdline-tools/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
+          ln -sf "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "$SDK_DIR/tools/bin/sdkmanager"
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses || true
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
 
       - name: Build Rolex APK
         id: apk
-        continue-on-error: true
-        shell: bash
+        env:
+          ACLOCAL_PATH: /usr/share/aclocal
+          PIP_VERSION: "24.2"
         run: |
-          set -o pipefail
-
-          unset ANDROID_NDK_ROOT
-          unset ANDROID_NDK_HOME
-
-          python -c "import cgi; print('CGI compatibility OK')"
-
-          buildozer -v android debug 2>&1 | tee buildozer.log
-
-      - name: Display Build Errors
-        if: steps.apk.outcome == 'failure'
-        run: |
-          echo "========== BUILD ERRORS =========="
-
-          grep -niE -C 5 \
-            'error:|exception|traceback|failed|not found|undefined reference|fatal error|no module named' \
-            buildozer.log | tail -n 200 || true
-
-          echo "========== LAST LOG LINES =========="
-
-          tail -n 200 buildozer.log
+          set -eo pipefail
+          unset ANDROID_NDK ANDROID_NDK_ROOT ANDROID_NDK_LATEST_HOME
+          rm -rf .buildozer
+          buildozer android debug > /tmp/buildozer.log 2>&1 || {
+            echo "=== LAST 40 LINES OF BUILDOZER LOG ==="
+            tail -n 40 /tmp/buildozer.log
+            exit 1
+          }
 
       - name: Upload Build Logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: Rolex-Build-Logs
-          path: buildozer.log
-          if-no-files-found: ignore
-          retention-days: 7
+          path: /tmp/buildozer.log
 
       - name: Check Build Result
-        if: steps.apk.outcome == 'failure'
         run: |
-          echo "Rolex APK build failed."
-          exit 1
+          if [ "${{ steps.apk.outcome }}" != "success" ]; then
+            echo "Rolex APK build failed."
+            exit 1
+          fi
 
       - name: Upload Rolex APK
         uses: actions/upload-artifact@v4
         with:
-          name: Rolex-APK
+          name: rolex-apk
           path: bin/*.apk
-          if-no-files-found: error
-          retention-days: 7
+          
