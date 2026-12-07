@@ -47,6 +47,7 @@ jobs:
         run: |
           unset ANDROID_NDK_ROOT
           rm -rf .buildozer
+          python -m pip install --upgrade pip==24.2 setuptools==65.5.1 wheel==0.42.0 legacy-cgi
           buildozer android debug > /tmp/buildozer.log 2>&1 || {
             echo "=== ASLI COMPILER / BUILDOZER ERROR ==="
             grep -v "^#     " /tmp/buildozer.log | grep -iE "error:|undefined reference|no such file|no module named|failed with exit code|traceback" | tail -n 25 || true
@@ -58,4 +59,4 @@ jobs:
         with:
           name: rolex-apk
           path: bin/*.apk
-        
+          
