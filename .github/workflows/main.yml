@@ -1,3 +1,4 @@
+
 name: Build Rolex APK
 
 on:
@@ -8,106 +9,98 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
+
+    env:
+      JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+      PIP_VERSION: "24.2"
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Set up Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install system build dependencies
+      - name: Verify Python
+        run: |
+          python --version
+          python3 --version
+          which python
+          python -c "import cgi; print('CGI module OK')"
+
+      - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip autoconf automake libtool libltdl-dev pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev lld clang openjdk-17-jdk
+          sudo apt-get install -y \
+            git zip unzip \
+            autoconf automake libtool \
+            libltdl-dev pkg-config \
+            zlib1g-dev libncurses-dev \
+            cmake libffi-dev libssl-dev \
+            lld clang openjdk-17-jdk
 
-      - name: Install Buildozer, Cython and cgi compatibility module
+      - name: Install Buildozer and Cython
         run: |
-          python -m pip install --upgrade pip==24.2 setuptools==65.5.1 wheel==0.42.0
-          pip install --prefer-binary cython==0.29.36 buildozer virtualenv legacy-cgi
+          python -m pip install --upgrade pip==24.2
+          python -m pip install setuptools==65.5.1 wheel==0.42.0
+          python -m pip install cython==0.29.36
+          python -m pip install buildozer virtualenv
 
-          cat << 'EOF' > /tmp/cgi.py
-          import html
-          from urllib.parse import parse_qs
-
-          def escape(s, quote=None):
-              return html.escape(s, quote=bool(quote))
-
-          def parse_header(line):
-              parts = [p.strip() for p in line.split(";")]
-              key = parts[0].lower()
-              pdict = {}
-              for p in parts[1:]:
-                  if "=" in p:
-                      k, v = p.split("=", 1)
-                      pdict[k.strip().lower()] = v.strip().strip('"')
-              return key, pdict
-
-          def parse(fp=None, environ=None, keep_blank_values=0, strict_parsing=0):
-              return {}
-
-          def parse_multipart(fp, pdict, encoding="utf-8", errors="replace", separator=b""):
-              return {}
-
-          class FieldStorage:
-              def __init__(self, fp=None, headers=None, outerboundary=b"", environ=None, keep_blank_values=0, strict_parsing=0, limit=None, encoding="utf-8", errors="replace", max_num_fields=None, separator=b""):
-                  self.list = []
-                  self.value = None
-              def getvalue(self, key, default=None):
-                  return default
-              def getfirst(self, key, default=None):
-                  return default
-              def getlist(self, key):
-                  return []
-              def keys(self):
-                  return []
-              def __contains__(self, key):
-                  return False
-              def __getitem__(self, key):
-                  raise KeyError(key)
-              def __len__(self):
-                  return 0
-              def __iter__(self):
-                  return iter([])
-          EOF
-
-          for sp in /opt/hostedtoolcache/Python/*/x64/lib/python*/site-packages /usr/local/lib/python*/dist-packages /usr/lib/python3/dist-packages; do
-            if [ -d "$sp" ]; then
-              cp /tmp/cgi.py "$sp/cgi.py"
-            fi
-          done
+          python -c "import cgi; print('CGI ready')"
+          python -m pip show buildozer
+          java -version
 
       - name: Setup Android SDK
         run: |
           SDK_DIR="$HOME/.buildozer/android/platform/android-sdk"
-          mkdir -p "$SDK_DIR/cmdline-tools" "$SDK_DIR/tools/bin" "$SDK_DIR/licenses"
-          curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
+
+          mkdir -p "$SDK_DIR/cmdline-tools"
+          mkdir -p "$SDK_DIR/licenses"
+
+          curl -sSL \
+            https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip \
+            -o /tmp/cmdtools.zip
+
           unzip -q /tmp/cmdtools.zip -d "$SDK_DIR/cmdline-tools"
-          mv "$SDK_DIR/cmdline-tools/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
-          ln -sf "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "$SDK_DIR/tools/bin/sdkmanager"
-          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses || true
-          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+
+          mv "$SDK_DIR/cmdline-tools/cmdline-tools" \
+            "$SDK_DIR/cmdline-tools/latest"
+
+          mkdir -p "$SDK_DIR/tools/bin"
+
+          ln -sf "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" \
+            "$SDK_DIR/tools/bin/sdkmanager"
+
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" \
+            --sdk_root="$SDK_DIR" --licenses || true
+
+          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" \
+            --sdk_root="$SDK_DIR" \
+            "platform-tools" \
+            "platforms;android-33" \
+            "build-tools;33.0.2"
 
       - name: Build APK with Buildozer
-        env:
-          JAVA_HOME: /usr/lib/jvm/temurin-17-jdk-amd64
-          ACLOCAL_PATH: /usr/share/aclocal
-          PIP_VERSION: "24.2"
         run: |
           set -eo pipefail
+
           unset ANDROID_NDK_ROOT
+
           rm -rf .buildozer
-          buildozer android debug > /tmp/buildozer.log 2>&1 || {
-            echo "=== ASLI COMPILER / BUILDOZER ERROR ==="
-            grep -v "^#     " /tmp/buildozer.log | grep -iE "error:|undefined reference|no such file|no module named|failed with exit code|traceback" | tail -n 25 || true
-            exit 1
-          }
+
+          python -m buildozer android debug \
+            > /tmp/buildozer.log 2>&1 || {
+              echo "===== BUILDOZER ERROR LOG ====="
+              tail -n 100 /tmp/buildozer.log
+              exit 1
+            }
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: rolex-apk
           path: bin/*.apk
-          
+          if-no-files-found: error
