@@ -40,7 +40,6 @@ jobs:
       - name: Install Linux Dependencies
         run: |
           sudo apt-get update
-
           sudo apt-get install -y \
             git zip unzip curl \
             autoconf automake libtool \
@@ -55,7 +54,6 @@ jobs:
         run: |
           python --version
           java -version
-          python -c "import cgi; print('CGI module OK')"
 
       - name: Install Buildozer and Cython
         run: |
@@ -66,11 +64,26 @@ jobs:
             wheel==0.42.0
 
           python -m pip install cython==0.29.36
-
           python -m pip install buildozer virtualenv
 
           buildozer --version
           cython --version
+
+      - name: Fix CGI for Python 3.14
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/cgi_compat"
+
+          cat > "$RUNNER_TEMP/cgi_compat/cgi.py" <<'PY'
+          import html
+
+          def escape(s, quote=False):
+              return html.escape(s, quote=quote)
+          PY
+
+          echo "PYTHONPATH=$RUNNER_TEMP/cgi_compat${PYTHONPATH:+:$PYTHONPATH}" >> "$GITHUB_ENV"
+
+          echo "CGI compatibility module prepared"
 
       - name: Install Android SDK
         shell: bash
@@ -96,8 +109,7 @@ jobs:
 
           chmod +x "$SDKMANAGER"
 
-          ln -sf "$SDKMANAGER" \
-            "$SDK_DIR/tools/bin/sdkmanager"
+          ln -sf "$SDKMANAGER" "$SDK_DIR/tools/bin/sdkmanager"
 
           yes | "$SDKMANAGER" \
             --sdk_root="$SDK_DIR" --licenses || true
@@ -108,23 +120,14 @@ jobs:
             "platforms;android-33" \
             "build-tools;36.1.0"
 
-          echo "Checking Android Build Tools..."
-
           test -x "$SDK_DIR/build-tools/36.1.0/aidl"
 
-          echo "AIDL installed successfully"
+          echo "Android SDK ready"
 
       - name: Check Project Files
         run: |
-          if [ ! -f buildozer.spec ]; then
-            echo "ERROR: buildozer.spec not found!"
-            exit 1
-          fi
-
-          echo "Project files:"
-          ls -la
-
-          echo "Buildozer configuration found."
+          test -f buildozer.spec
+          echo "Buildozer spec found"
 
       - name: Build Rolex APK
         id: apk
@@ -136,18 +139,20 @@ jobs:
           unset ANDROID_NDK_ROOT
           unset ANDROID_NDK_HOME
 
+          python -c "import cgi; print('CGI compatibility OK')"
+
           buildozer -v android debug 2>&1 | tee buildozer.log
 
       - name: Display Build Errors
         if: steps.apk.outcome == 'failure'
         run: |
-          echo "========== BUILD ERROR DETAILS =========="
+          echo "========== BUILD ERRORS =========="
 
           grep -niE -C 5 \
             'error:|exception|traceback|failed|not found|undefined reference|fatal error|no module named' \
             buildozer.log | tail -n 200 || true
 
-          echo "========== LAST 200 LOG LINES =========="
+          echo "========== LAST LOG LINES =========="
 
           tail -n 200 buildozer.log
 
@@ -173,4 +178,3 @@ jobs:
           path: bin/*.apk
           if-no-files-found: error
           retention-days: 7
-          
