@@ -47,7 +47,52 @@ jobs:
         run: |
           unset ANDROID_NDK_ROOT
           rm -rf .buildozer
-          python -m pip install --upgrade pip==24.2 setuptools==65.5.1 wheel==0.42.0 legacy-cgi
+          mkdir -p /tmp/pyshim
+          cat << 'EOF' > /tmp/pyshim/cgi.py
+import html
+from urllib.parse import parse_qs
+
+def escape(s, quote=None):
+    return html.escape(s, quote=bool(quote))
+
+def parse_header(line):
+    parts = [p.strip() for p in line.split(";")]
+    key = parts[0].lower()
+    pdict = {}
+    for p in parts[1:]:
+        if "=" in p:
+            k, v = p.split("=", 1)
+            pdict[k.strip().lower()] = v.strip().strip('"')
+    return key, pdict
+
+def parse(fp=None, environ=None, keep_blank_values=0, strict_parsing=0):
+    return {}
+
+def parse_multipart(fp, pdict, encoding="utf-8", errors="replace", separator=b""):
+    return {}
+
+class FieldStorage:
+    def __init__(self, fp=None, headers=None, outerboundary=b"", environ=None, keep_blank_values=0, strict_parsing=0, limit=None, encoding="utf-8", errors="replace", max_num_fields=None, separator=b""):
+        self.list = []
+        self.value = None
+    def getvalue(self, key, default=None):
+        return default
+    def getfirst(self, key, default=None):
+        return default
+    def getlist(self, key):
+        return []
+    def keys(self):
+        return []
+    def __contains__(self, key):
+        return False
+    def __getitem__(self, key):
+        raise KeyError(key)
+    def __len__(self):
+        return 0
+    def __iter__(self):
+        return iter([])
+EOF
+          export PYTHONPATH="/tmp/pyshim:${PYTHONPATH:-}"
           buildozer android debug > /tmp/buildozer.log 2>&1 || {
             echo "=== ASLI COMPILER / BUILDOZER ERROR ==="
             grep -v "^#     " /tmp/buildozer.log | grep -iE "error:|undefined reference|no such file|no module named|failed with exit code|traceback" | tail -n 25 || true
@@ -58,5 +103,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: rolex-apk
-          path: bin/*.apk
-          
+          path: bin/*.apk          
