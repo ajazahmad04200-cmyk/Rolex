@@ -12,38 +12,37 @@ permissions:
 
 jobs:
   build:
-    name: Build Android APK
+    name: Build Rolex Android APK
     runs-on: ubuntu-22.04
     timeout-minutes: 90
 
     env:
       JAVA_HOME: /usr/lib/jvm/temurin-17-jdk-amd64
+      ANDROID_HOME: /home/runner/.buildozer/android/platform/android-sdk
+      ANDROID_SDK_ROOT: /home/runner/.buildozer/android/platform/android-sdk
       PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
     steps:
-      # 1. Checkout
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # 2. Java 17
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      # 3. Python 3.11 (No pip cache)
-      - name: Setup Python
+      - name: Setup Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      # 4. Linux dependencies
       - name: Install Linux Dependencies
         run: |
           sudo apt-get update
+
           sudo apt-get install -y \
-            git zip unzip \
+            git zip unzip curl \
             autoconf automake libtool \
             libltdl-dev pkg-config \
             zlib1g-dev libncurses-dev \
@@ -52,38 +51,81 @@ jobs:
             build-essential \
             lld clang
 
-      # 5. Verify environment
       - name: Verify Environment
         run: |
           python --version
-          python -c "import cgi; print('CGI module OK')"
           java -version
-          echo "JAVA_HOME=$JAVA_HOME"
+          python -c "import cgi; print('CGI module OK')"
 
-      # 6. Install Buildozer
-      - name: Install Buildozer
+      - name: Install Buildozer and Cython
         run: |
           python -m pip install --upgrade pip==24.2
-          python -m pip install setuptools==65.5.1 wheel==0.42.0
+
+          python -m pip install \
+            setuptools==65.5.1 \
+            wheel==0.42.0
+
           python -m pip install cython==0.29.36
+
           python -m pip install buildozer virtualenv
 
           buildozer --version
           cython --version
 
-      # 7. Check project
+      - name: Install Android SDK
+        shell: bash
+        run: |
+          set -e
+
+          SDK_DIR="$HOME/.buildozer/android/platform/android-sdk"
+
+          mkdir -p "$SDK_DIR/cmdline-tools"
+          mkdir -p "$SDK_DIR/tools/bin"
+
+          curl -fSL \
+            https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip \
+            -o /tmp/cmdtools.zip
+
+          unzip -q /tmp/cmdtools.zip \
+            -d "$SDK_DIR/cmdline-tools"
+
+          mv "$SDK_DIR/cmdline-tools/cmdline-tools" \
+            "$SDK_DIR/cmdline-tools/latest"
+
+          SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+
+          chmod +x "$SDKMANAGER"
+
+          ln -sf "$SDKMANAGER" \
+            "$SDK_DIR/tools/bin/sdkmanager"
+
+          yes | "$SDKMANAGER" \
+            --sdk_root="$SDK_DIR" --licenses || true
+
+          "$SDKMANAGER" \
+            --sdk_root="$SDK_DIR" \
+            "platform-tools" \
+            "platforms;android-33" \
+            "build-tools;36.1.0"
+
+          echo "Checking Android Build Tools..."
+
+          test -x "$SDK_DIR/build-tools/36.1.0/aidl"
+
+          echo "AIDL installed successfully"
+
       - name: Check Project Files
         run: |
-          ls -la
-
           if [ ! -f buildozer.spec ]; then
-            echo "ERROR: buildozer.spec missing!"
+            echo "ERROR: buildozer.spec not found!"
             exit 1
           fi
 
+          echo "Project files:"
+          ls -la
+
           echo "Buildozer configuration found."
 
-      # 8. Build APK
       - name: Build Rolex APK
         id: apk
         continue-on-error: true
@@ -96,20 +138,19 @@ jobs:
 
           buildozer -v android debug 2>&1 | tee buildozer.log
 
-      # 9. Show error if build fails
       - name: Display Build Errors
         if: steps.apk.outcome == 'failure'
         run: |
-          echo "========== BUILD ERRORS =========="
+          echo "========== BUILD ERROR DETAILS =========="
 
-          grep -niE \
-            -C 5 'error:|exception|traceback|failed|not found|undefined reference|fatal error|no module named' \
+          grep -niE -C 5 \
+            'error:|exception|traceback|failed|not found|undefined reference|fatal error|no module named' \
             buildozer.log | tail -n 200 || true
 
-          echo "========== LAST LOG LINES =========="
+          echo "========== LAST 200 LOG LINES =========="
+
           tail -n 200 buildozer.log
 
-      # 10. Upload logs
       - name: Upload Build Logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -119,14 +160,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # 11. Stop on failure
       - name: Check Build Result
         if: steps.apk.outcome == 'failure'
         run: |
-          echo "APK BUILD FAILED"
+          echo "Rolex APK build failed."
           exit 1
 
-      # 12. Upload APK
       - name: Upload Rolex APK
         uses: actions/upload-artifact@v4
         with:
