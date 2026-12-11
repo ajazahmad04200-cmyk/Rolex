@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="hJTC176C2uAF7p7h5xRD5q">
+<head data-page-node-id="4slCRHHEGMdHcTHsXmZUbE">
+<meta charset="utf-8" data-page-node-id="O9HpAC3UFFxWLUftFe5zFn">
+<meta name="viewport" content="width=device-width, initial-scale=1" data-page-node-id="ExHcPBiuwcXrHgpok4jDyD">
+<title>球球性格实验室 · 邪恶与暴躁</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --panel:#ffffff; --line:#e3e6ec; --ink:#1b1f27;
+    --ink2:#5b6472; --ink3:#8b95a5; --accent:#3b6ef5;
+    --card:#0f172a;
+    --app:#eef1f6;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{padding:20px 24px 8px;max-width:1180px;margin:0 auto}
+  h1{margin:0 0 4px;font-size:19px;letter-spacing:-.01em}
+  .sub{color:var(--ink2);font-size:13px}
+  code{background:#eef0f4;padding:1px 5px;border-radius:4px;font-size:11.5px}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px 48px;display:grid;
+        grid-template-columns:250px 1fr;gap:20px;align-items:start}
+  @media(max-width:900px){.wrap{grid-template-columns:1fr}}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .panel h2{margin:0 0 10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+  .sticky{position:sticky;top:16px}
+
+  .presets{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+  .presets button{
+    text-align:left;padding:9px 11px;border:1px solid var(--line);background:#fff;
+    border-radius:9px;cursor:pointer;font:inherit;color:var(--ink);transition:.13s;
+  }
+  .presets button:hover{border-color:#c6cdd9}
+  .presets button[aria-pressed=true]{border-color:var(--accent);background:#eef3ff;box-shadow:inset 3px 0 0 var(--accent)}
+  .presets .tag{display:block;font-size:11px;color:var(--ink3);margin-top:1px}
+
+  label.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:11px 0 3px;font-size:12px;color:var(--ink2)}
+  label.row b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  select{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;color:var(--ink)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}
+  .cell{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;
+        transition:border-color .13s, box-shadow .13s}
+  .cell:hover{border-color:#c6cdd9}
+  .cell[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .cell .stage{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center}
+  .cell .stage.dark{background:var(--card)}
+  .cell .stage.app{background:var(--app)}
+  .cell .stage.app::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:
+      radial-gradient(circle at 24% 30%, #ffffff 0 28px, transparent 29px),
+      radial-gradient(circle at 78% 70%, #ffffff 0 40px, transparent 41px),
+      linear-gradient(transparent 0 44px, #ffffff 44px 46px, transparent 46px);
+    opacity:.9;
+  }
+  .cell canvas{position:relative;display:block;width:100%;height:100%}
+  .cell .cap{padding:9px 12px 11px;border-top:1px solid var(--line)}
+  .cell .cap b{font-size:13px}
+  .cell .cap span{display:block;font-size:11.5px;color:var(--ink3);margin-top:1px}
+  .badge{position:absolute;top:8px;left:8px;font-size:10.5px;letter-spacing:.04em;
+         padding:2px 7px;border-radius:20px;background:rgba(255,255,255,.14);color:#cfd6e4;
+         border:1px solid rgba(255,255,255,.16);z-index:2}
+  .stage.app .badge{background:rgba(15,23,42,.06);color:#5b6472;border-color:rgba(15,23,42,.1)}
+
+  .hero{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;
+        grid-template-columns:1fr 250px;gap:16px;align-items:center}
+  @media(max-width:1000px){.hero{grid-template-columns:1fr}}
+  .hpair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .hstage{position:relative;border-radius:10px;display:flex;align-items:center;justify-content:center;
+          padding:10px;overflow:hidden}
+  .hstage.dark{background:var(--card)}
+  .hstage.app{background:var(--app)}
+  .hstage.app::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(circle at 24% 30%, #fff 0 30px, transparent 31px),
+               radial-gradient(circle at 78% 72%, #fff 0 44px, transparent 45px);opacity:.9}
+  .hstage canvas{position:relative;width:100%;aspect-ratio:1;display:block}
+  .hbadge{position:absolute;top:8px;left:8px;font-size:10.5px;letter-spacing:.04em;z-index:2;
+          padding:2px 7px;border-radius:20px;background:rgba(255,255,255,.14);color:#cfd6e4;
+          border:1px solid rgba(255,255,255,.16)}
+  .hstage.app .hbadge{background:rgba(15,23,42,.06);color:#5b6472;border-color:rgba(15,23,42,.1)}
+
+  .seg{display:inline-flex;gap:0;margin-left:10px;vertical-align:middle;border:1px solid var(--line);
+       border-radius:8px;overflow:hidden}
+  .seg button{border:0;background:#fff;font:inherit;font-size:12px;padding:3px 11px;cursor:pointer;color:var(--ink2)}
+  .seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+  .hero .notes{font-size:12.5px;color:var(--ink2)}
+  .hero .notes h3{margin:0 0 7px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+  .hero .notes ul{margin:0;padding-left:16px}
+  .hero .notes li{margin-bottom:5px}
+  .sec{margin:22px 0 10px;font-size:13px;font-weight:600;color:var(--ink)}
+  .sec em{font-style:normal;font-weight:400;color:var(--ink3);font-size:12px;margin-left:6px}
+  .legend{margin-top:14px;font-size:12.5px;color:var(--ink2);border-top:1px solid var(--line);padding-top:10px}
+  #err{margin:14px 0;padding:12px;border-radius:10px;background:#fff1f1;border:1px solid #f5c2c2;
+       color:#a02020;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;display:none}
+</style>
+</head>
+<body data-page-node-id="SPoEpCghNXJ2BBcVKouME5">
+
+<header data-page-node-id="C3dS7imDfzSrXCYs3EGg8D">
+  <h1 data-page-node-id="LsEdSfvFA8mQT1DMHaHzSu">球球性格实验室 · 邪恶与暴躁</h1>
+  <div class="sub" data-page-node-id="ArBs6ap0weFHb8cUrkZFZi">
+    上一版被否，根子不在颜色。翻一遍渲染管线：<code>brow</code> 这个数<b>从来只把眼球转 0.4 弧度</b>，
+    屏幕上没有一根眉毛 —— 所以不管把身体调成多红多油，脸都是同一张脸，
+    而一张不变的脸换什么色都只是"同一只球穿了不同的衣服"。
+  </div>
+
+  <div class="sub" style="margin-top:10px;padding:11px 14px;background:#eef3ff;border:1px solid #cfdcff;border-radius:9px;color:#22314f">
+    <b>这一版的规矩 ——</b><br>
+    <b>可爱住在骨头上</b>：球径、眼睛大小、眼睛高低、眼距、腮红，<b>一个数都不动</b>。
+    下面五套新的，骨架全部等于<b>你已经装机的奶油球</b>。<br>
+    <b>邪恶住在三个新部件上</b>：<b>眉</b>（一块能随手转角的楔子）、<b>牙</b>（同一块楔子缩到牙那么大）、
+    <b>张嘴</b>（一块半圆盘 —— 半环永远是一根线，管径加粗也只读成"嘴很厚"）。<br>
+    <b>颜色只回答"它是什么物种"，不回答"它坏不坏"。</b>
+    所以主角小恶魔的身体<b>不是血红</b>，是近黑的炭 —— 红只出现在它发光的地方。
+  </div>
+
+  <div class="sub" style="margin-top:10px;padding:11px 14px;background:#fff8ec;border:1px solid #f3ddb5;border-radius:9px;color:#584018">
+    <b>落地成本：</b>
+    每张卡上标着。<b>眉 / 牙 / 张嘴 / 蒸汽 / 怒符</b>这五样，实验室里是现加的代码
+    （一块楔子 + 一块半圆盘，加约 120 行绘制 + 20 个 <code>BallLook</code> 字段）。
+    <b>项目代码一行没动</b>，这是设计稿。<b>奶油球</b>是最左边那张，留作基线。
+  </div>
+</header>
+
+<div class="wrap" data-page-node-id="9HLcd6JUUvl59L0PSgyFBq">
+
+  <div class="panel sticky" data-page-node-id="HABepjNBIjQbY5mIlxUVr6">
+    <h2 data-page-node-id="C0jVPSKXrONWIuAjoSJG4Z">预设</h2>
+    <div class="presets" id="presets" data-page-node-id="upEDhOFwpJRq7Mo8cyRBIX"></div>
+
+    <h2 data-page-node-id="sEwhmEbvpEySRQWa4uBsCD">表情</h2>
+    <select id="mood" data-page-node-id="TZKO9dDFXI0Dq3kLQTfNRo"></select>
+
+    <label class="row" data-page-node-id="Dglty4qiK3L8HDmEezOsxR"><span data-page-node-id="UN9G4sHG0Bj8UOjfC0WL1F">眼睛大小</span><b id="v-eyeR" data-page-node-id="DYYLAOZzF6vimgx2W8FeL1"></b></label>
+    <input type="range" id="s-eyeR" min="0.06" max="0.17" step="0.004" data-page-node-id="KIz5AOYP03RgasdHpxm6Kx">
+
+    <label class="row" data-page-node-id="PukAk0fccJffQg6XoNWxAd"><span data-page-node-id="wdCOS4nl7TbGQFtfSlXwaB">眼睛间距</span><b id="v-eyeX" data-page-node-id="wz2ETthFuyKnu8oCAJXOCA"></b></label>
+    <input type="range" id="s-eyeX" min="0.16" max="0.36" step="0.004" data-page-node-id="l9Py8pmsQ6bOWullzaj5I5">
+
+    <label class="row" data-page-node-id="xgUeCusNQrGCXnChzeGh8h"><span data-page-node-id="TE1FMTFvdliJzcrCcU5n7N">眼睛高低</span><b id="v-eyeY" data-page-node-id="AKWbvoulvHQUsNM50PnTFy"></b></label>
+    <input type="range" id="s-eyeY" min="0.06" max="0.34" step="0.004" data-page-node-id="RTBkRUjpXdFZ5Zlw2fipfN">
+
+    <label class="row" data-page-node-id="wVfI6BzFBHrutMvuSuZXXb"><span data-page-node-id="UfS7UOXhtP6OKE1vHOz4vM">身体上色量</span><b id="v-tint" data-page-node-id="IsBZ3f64VsrgC1ajn7Aokz"></b></label>
+    <input type="range" id="s-tint" min="0" max="1" step="0.02" data-page-node-id="L60TKqLya1hloUPtVYyalx">
+
+    <label class="row" data-page-node-id="0G1NGHz2IBzHg5BWEoiVSW"><span data-page-node-id="xiIhwCG1jYQjA9sA3SW7Ge">身体明度</span><b id="v-mul" data-page-node-id="T8EjUg3i9AMkYbwgoHGH83"></b></label>
+    <input type="range" id="s-mul" min="0.4" max="1.15" step="0.02" data-page-node-id="GTnQGUpdtU7uAsOFG6wM0y">
+
+    <label class="row" data-page-node-id="iPBIDqhsHP63yTqaraCJee"><span data-page-node-id="grbkX5XBhzUEIXWHDckyml">镜面光泽</span><b id="v-gloss" data-page-node-id="NPMwWGefUK0sDS8HoVTCN5"></b></label>
+    <input type="range" id="s-gloss" min="0" max="1.6" step="0.05" data-page-node-id="T1XQfesEwg8JzF2xzR9hWB">
+
+    <label class="row" data-page-node-id="sSdrRiTlMSAfbQBsHCZ0ok"><span data-page-node-id="v98mmPaA8BH7wiQUUWMKtz">腮红</span><b id="v-blush" data-page-node-id="dSfidlMTI8HEJhKoa1CuOs"></b></label>
+    <input type="range" id="s-blush" min="0" max="2.4" step="0.05" data-page-node-id="Mh0jNmmGfbyp3PUVb5fopW">
+
+    <label class="row" data-page-node-id="EeTUqBAxMWNFe2FHi4RxOe"><span data-page-node-id="2h4F5Ra1j3mS3aCypOk2gG">嘴角上扬加成</span><b id="v-smile" data-page-node-id="hQwmt0CQZdkb33gFHrksXw"></b></label>
+    <input type="range" id="s-smile" min="-0.2" max="0.45" step="0.01" data-page-node-id="xolz6DWREygBhlVGXA7f6Y">
+
+    <label class="row"><span>鼻涕泡大小</span><b id="v-bubR"></b></label>
+    <input type="range" id="s-bubR" min="0.03" max="0.16" step="0.005">
+
+    <label class="row"><span>鼻涕泡高低</span><b id="v-bubY"></b></label>
+    <input type="range" id="s-bubY" min="-0.20" max="0.05" step="0.005">
+
+    <label class="row"><span>泡的厚度</span><b id="v-bubIn"></b></label>
+    <input type="range" id="s-bubIn" min="0" max="0.5" step="0.01">
+
+    <h2 style="margin-top:18px">性格 <em style="text-transform:none;letter-spacing:0;font-weight:400">邪恶住在这三样上</em></h2>
+
+    <label class="row"><span>眉：角度</span><b id="v-browTilt"></b></label>
+    <input type="range" id="s-browTilt" min="-0.5" max="0.9" step="0.02">
+    <div class="legend" style="margin-top:2px;padding-top:0;border:0;font-size:11.5px">正 = 内低外高（凶）　负 = 内高外低（委屈）</div>
+
+    <label class="row"><span>眉：左右差</span><b id="v-browSkew"></b></label>
+    <input type="range" id="s-browSkew" min="-0.9" max="0.9" step="0.02">
+
+    <label class="row"><span>眉：粗细</span><b id="v-browThick"></b></label>
+    <input type="range" id="s-browThick" min="0.012" max="0.070" step="0.002">
+
+    <label class="row"><span>眉：离眼睛多远</span><b id="v-browY"></b></label>
+    <input type="range" id="s-browY" min="0.10" max="0.26" step="0.004">
+
+    <label class="row"><span>眉：浓度</span><b id="v-brow"></b></label>
+    <input type="range" id="s-brow" min="0" max="1" step="0.05">
+
+    <label class="row"><span>眼：挤扁</span><b id="v-eyeSquash"></b></label>
+    <input type="range" id="s-eyeSquash" min="0.15" max="1.1" step="0.02">
+
+    <label class="row"><span>眼：内角下压</span><b id="v-eyeTilt"></b></label>
+    <input type="range" id="s-eyeTilt" min="-0.3" max="0.3" step="0.02">
+
+    <label class="row"><span>牙：几颗</span><b id="v-fang"></b></label>
+    <input type="range" id="s-fang" min="0" max="2" step="1">
+
+    <label class="row"><span>牙：长度</span><b id="v-fangLen"></b></label>
+    <input type="range" id="s-fangLen" min="0.015" max="0.090" step="0.003">
+
+    <label class="row"><span>牙：朝上 / 朝下</span><b id="v-fangFlip"></b></label>
+    <input type="range" id="s-fangFlip" min="0" max="1" step="1">
+
+    <label class="row"><span>锯齿牙：几颗</span><b id="v-teeth"></b></label>
+    <input type="range" id="s-teeth" min="0" max="6" step="1">
+
+    <label class="row"><span>张嘴：高/宽比</span><b id="v-gawp"></b></label>
+    <input type="range" id="s-gawp" min="0.1" max="1.3" step="0.02">
+
+    <label class="row"><span>蒸汽</span><b id="v-steam"></b></label>
+    <input type="range" id="s-steam" min="0" max="1" step="0.05">
+
+    <label class="row"><span>怒符</span><b id="v-vein"></b></label>
+    <input type="range" id="s-vein" min="0" max="1" step="0.05">
+
+    <button id="reset" style="margin-top:14px;width:100%;padding:8px;border:1px solid var(--line);background:#fff;border-radius:9px;font:inherit;cursor:pointer;color:var(--ink2)" data-page-node-id="MsiIXrvrt2aqAPJ2AEw1OU">
+      还原此预设
+    </button>
+
+    <div class="legend" data-page-node-id="YJVBjoZyCoFB3Q0bfWn9JZ">
+      瞳孔 / 高光由预设决定，不给滑块 —— 那是造型选择，不是调参。<br>
+      眉 / 牙 / 嘴这三组是这一版的新东西，<b>随便拉</b>：把眉的角度从 0.9 拉到 −0.5，
+      同一颗球会在"凶神"和"委屈"之间来回，而它的骨架一个像素都没动。
+    </div>
+  </div>
+
+  <div data-page-node-id="xHcP9fBoFkC2vu3VH59FJR">
+    <div id="err" data-page-node-id="iSvxKDZoG2BMcUjEaWOwfP"></div>
+
+    <div class="sec">放大细节 <em>选中的预设 · 两种底子并排看</em></div>
+    <div class="hero">
+      <div class="hpair">
+        <div class="hstage dark"><div class="hbadge">深色卡片</div><canvas class="heroCv"></canvas></div>
+        <div class="hstage app"><div class="hbadge">亮色 App</div><canvas class="heroCv"></canvas></div>
+      </div>
+      <div class="notes">
+        <h3>五套新的，一句话一套</h3>
+        <ul>
+          <li><b>小恶魔 ★</b> — 斜眉（内低外高 0.46 弧度）+ 一颗向上的虎牙 + 嘴角两个小勾。
+              <b>骨架就是奶油球</b>：眼宽 0.122、眼睛那么低、腮红 0.5 —— 一个都没改。
+              它是一颗"表情很坏的奶油球"，不是一颗红色的怪球。</li>
+          <li><b>暴躁球</b> — 押在眼和嘴上：两撇压到底的粗眉、把眼缝挤到 0.42、
+              <b>一张张开的嘴</b> + 上下各四颗锯齿牙；再加头顶两缕蒸汽、太阳穴一个怒符。
+              可爱靠那两块腮红<b>没有关掉</b>（0.80，全批最高）—— 这是"烈子"的全部秘密：
+              一张脸连血色都气没了，那是恐怖片，不是可爱。</li>
+          <li><b>腹黑球</b> — 没有獠牙、没有角、没有蒸汽，<b>只有不对称</b>：
+              一条眉挑起来、一条压下去（左右角度差 1.24 弧度），一只眼半闭，嘴角单边翘，
+              瞳孔偏到眼角。<b>不对称读作"心机"的前提是别的都对称</b> —— 唯一的例外就是有意为之。</li>
+          <li><b>吸血鬼球</b> — 两颗从上唇<b>垂下来</b>的獠牙 + 苍白身体 + 两块红腮。
+              苍白给了腮红一个存在的理由，腮红又把可爱度还回来。描边是深红而不是发光。</li>
+          <li><b>猫妖</b> — 全批最大的一双眼睛（0.145）+ 后压的猫耳 + ω 两个凹口里各一颗小虎牙。
+              它说的是这批设计里最反直觉的一条：<b>可爱度是弹药，不是跟邪恶抢位置的东西</b>。</li>
+        </ul>
+        <h3 style="margin-top:12px">三个部件，各自能买到什么</h3>
+        <ul>
+          <li><b>加一条眉</b> → 从"没有表情"到"有态度"。单件收益最大。</li>
+          <li><b>加一颗牙</b> → 从"凶"到"想咬你"。<b>一颗 = 调皮，两颗 = 掠食</b>。</li>
+          <li><b>把嘴换成一块面</b> → 从"咧嘴"到"在吼"。这是唯一必须新几何的一条。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="sec">
+      六套，1:1 真实尺寸 <em>点一张看大图 · 按 1-6 切表情 · 每套自带一个"代表表情"</em>
+      <span class="seg" id="bgToggle">
+        <button type="button" data-bg="dark" aria-pressed="true">深色卡片</button>
+        <button type="button" data-bg="app" aria-pressed="false">亮色 App</button>
+      </span>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =========================================================================
+   1. mat4 —— 列主序，跟 android.opengl.Matrix 同一套约定
+   ========================================================================= */
+const M4 = {
+  id(){ return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); },
+  perspective(fovyDeg, aspect, near, far){
+    const f = 1/Math.tan(fovyDeg*Math.PI/180/2), m = new Float32Array(16);
+    m[0]=f/aspect; m[5]=f; m[10]=(far+near)/(near-far); m[11]=-1;
+    m[14]=2*far*near/(near-far); return m;
+  },
+  lookAt(ex,ey,ez, cx,cy,cz, ux,uy,uz){
+    let zx=ex-cx, zy=ey-cy, zz=ez-cz, l=Math.hypot(zx,zy,zz);
+    zx/=l; zy/=l; zz/=l;
+    let xx=uy*zz-uz*zy, xy=uz*zx-ux*zz, xz=ux*zy-uy*zx;
+    l=Math.hypot(xx,xy,xz)||1; xx/=l; xy/=l; xz/=l;
+    const yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+    const m=new Float32Array(16);
+    m[0]=xx; m[4]=xy;  m[8]=xz;  m[12]=-(xx*ex+xy*ey+xz*ez);
+    m[1]=yx; m[5]=yy;  m[9]=yz;  m[13]=-(yx*ex+yy*ey+yz*ez);
+    m[2]=zx; m[6]=zy;  m[10]=zz; m[14]=-(zx*ex+zy*ey+zz*ez);
+    m[15]=1; return m;
+  },
+  mul(a,b){
+    const o=new Float32Array(16);
+    for(let c=0;c<4;c++)for(let r=0;r<4;r++){
+      let s=0; for(let k=0;k<4;k++) s+=a[k*4+r]*b[c*4+k];
+      o[c*4+r]=s;
+    } return o;
+  },
+  translate(m,x,y,z){ const t=M4.id(); t[12]=x;t[13]=y;t[14]=z; return M4.mul(m,t); },
+  scale(m,x,y,z){ const t=M4.id(); t[0]=x;t[5]=y;t[10]=z; return M4.mul(m,t); },
+  rotate(m,deg,ax,ay,az){
+    let l=Math.hypot(ax,ay,az); ax/=l; ay/=l; az/=l;
+    const a=deg*Math.PI/180, s=Math.sin(a), c=Math.cos(a), t=1-c, r=M4.id();
+    r[0]=t*ax*ax+c;    r[1]=t*ax*ay+s*az; r[2]=t*ax*az-s*ay;
+    r[4]=t*ax*ay-s*az; r[5]=t*ay*ay+c;    r[6]=t*ay*az+s*ax;
+    r[8]=t*ax*az+s*ay; r[9]=t*ay*az-s*ax; r[10]=t*az*az+c;
+    return M4.mul(m,r);
+  },
+};
+
+/* =========================================================================
+   2. 几何体 —— IcoSphere / UvSphere / Capsule / Torus 的逐行移植
+   ========================================================================= */
+function icoSphere(subdivisions){
+  const t=(1+Math.sqrt(5))/2;
+  const base=[-1,t,0, 1,t,0, -1,-t,0, 1,-t,0,
+               0,-1,t, 0,1,t, 0,-1,-t, 0,1,-t,
+               t,0,-1, t,0,1, -t,0,-1, -t,0,1];
+  const pos=[];
+  for(let i=0;i<12;i++){
+    const x=base[i*3],y=base[i*3+1],z=base[i*3+2], inv=1/Math.hypot(x,y,z);
+    pos.push(x*inv,y*inv,z*inv);
+  }
+  let faces=[0,11,5, 0,5,1, 0,1,7, 0,7,10, 0,10,11,
+             1,5,9, 5,11,4, 11,10,2, 10,7,6, 7,1,8,
+             3,9,4, 3,4,2, 3,2,6, 3,6,8, 3,8,9,
+             4,9,5, 2,4,11, 6,2,10, 8,6,7, 9,8,1];
+  const cache=new Map();
+  function mid(a,b){
+    const lo=Math.min(a,b), hi=Math.max(a,b), key=lo*100000+hi;
+    if(cache.has(key)) return cache.get(key);
+    let mx=(pos[a*3]+pos[b*3])/2, my=(pos[a*3+1]+pos[b*3+1])/2, mz=(pos[a*3+2]+pos[b*3+2])/2;
+    const inv=1/Math.hypot(mx,my,mz); mx*=inv; my*=inv; mz*=inv;
+    const idx=pos.length/3; pos.push(mx,my,mz); cache.set(key,idx); return idx;
+  }
+  for(let s=0;s<subdivisions;s++){
+    const next=[];
+    for(let r=0;r<faces.length;r+=3){
+      const a=faces[r],b=faces[r+1],c=faces[r+2];
+      const ab=mid(a,b), bc=mid(b,c), ca=mid(c,a);
+      next.push(a,ab,ca, b,bc,ab, c,ca,bc, ab,bc,ca);
+    }
+    faces=next; cache.clear();
+  }
+  const n=pos.length/3;
+  return {pos:new Float32Array(pos), nrm:new Float32Array(pos),
+          uv:new Float32Array(n*2), idx:new Uint16Array(faces)};
+}
+
+function uvSphere(wSeg,hSeg,radius=1){
+  const n=(wSeg+1)*(hSeg+1);
+  const pos=new Float32Array(n*3), nrm=new Float32Array(n*3), uv=new Float32Array(n*2);
+  let p=0,u=0;
+  for(let iy=0;iy<=hSeg;iy++){
+    const v=iy/hSeg, phi=v*Math.PI, sPhi=Math.sin(phi), cPhi=Math.cos(phi);
+    for(let ix=0;ix<=wSeg;ix++){
+      const th=(ix/wSeg)*2*Math.PI;
+      const x=-radius*Math.cos(th)*sPhi, y=radius*cPhi, z=radius*Math.sin(th)*sPhi;
+      pos[p]=x; pos[p+1]=y; pos[p+2]=z;
+      nrm[p]=x/radius; nrm[p+1]=y/radius; nrm[p+2]=z/radius;
+      uv[u]=ix/wSeg; uv[u+1]=1-v; p+=3; u+=2;
+    }
+  }
+  const raw=[], stride=wSeg+1;
+  for(let iy=0;iy<hSeg;iy++)for(let ix=0;ix<wSeg;ix++){
+    const a=iy*stride+ix+1, b=iy*stride+ix, c=(iy+1)*stride+ix, d=(iy+1)*stride+ix+1;
+    if(iy!==0) raw.push(a,b,d);
+    if(iy!==hSeg-1) raw.push(b,c,d);
+  }
+  return {pos,nrm,uv,idx:new Uint16Array(raw)};
+}
+
+function capsule(radius, cylH, capSegs=4, radialSegs=12){
+  const half=cylH/2, totalRings=2*(capSegs+1), verts=totalRings*(radialSegs+1);
+  const pos=new Float32Array(verts*3), nrm=new Float32Array(verts*3), uv=new Float32Array(verts*2);
+  let p=0,u=0,ring=0;
+  for(const sign of [1,-1]){
+    for(let i=
